@@ -236,6 +236,31 @@ async function run() {
   }
 });
 
+// 8. DELETE /borrows/:id - Return a book (Protected + Challenge Rules)
+    app.delete("/borrows/:id", async (req, res) => {
+      try {
+        const { id } = req.params;
+        const borrowRecord = await borrowsCollection.findOne({ _id: new ObjectId(id) });
+
+        if (!borrowRecord) {
+          return res.status(404).json({ message: "Borrow record not found" });
+        }
+
+        // Delete borrow entry
+        await borrowsCollection.deleteOne({ _id: new ObjectId(id) });
+
+        // Increase book totalCopies by 1 using $inc
+        await booksCollection.updateOne(
+          { _id: new ObjectId(borrowRecord.bookId) },
+          { $inc: { totalCopies: 1 } }
+        );
+
+        res.json({ message: "Book returned successfully" });
+      } catch (error) {
+        res.status(500).json({ message: "Failed to return book" });
+      }
+    });
+
 
     console.log("Connected to MongoDB successfully!");
   } finally {
