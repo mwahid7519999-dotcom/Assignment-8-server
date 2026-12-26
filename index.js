@@ -177,6 +177,48 @@ async function run() {
   }
 });
 
+// 6. POST /borrows - Borrow a book (Protected + Challenge Rules)
+    app.post("/borrows",  async (req, res) => {
+      try {
+        const { bookId, bookTitle, bookImage, userEmail, userName, returnDate } = req.body;
+
+        // Challenge: Check Double Borrow
+        const existingBorrow = await borrowsCollection.findOne({
+          bookId,
+          userEmail,
+        });
+        if (existingBorrow) {
+          return res.status(400).json({ message: "You have already borrowed this book!" });
+        }
+
+        // Challenge: Check Available Copies
+        const book = await booksCollection.findOne({ _id: new ObjectId(bookId) });
+        if (!book || book.totalCopies <= 0) {
+          return res.status(400).json({ message: "No copies available for borrowing." });
+        }
+
+        // Decrease totalCopies by 1 using $inc
+        await booksCollection.updateOne(
+          { _id: new ObjectId(bookId) },
+          { $inc: { totalCopies: -1 } }
+        );
+
+        const borrowRecord = {
+          bookId,
+          bookTitle,
+          bookImage,
+          userEmail,
+          userName,
+          borrowDate: new Date().toISOString().split("T")[0],
+          returnDate,
+        };
+
+        const result = await borrowsCollection.insertOne(borrowRecord);
+        res.status(201).json({ ...borrowRecord, _id: result.insertedId });
+      } catch (error) {
+        res.status(500).json({ message: "Failed to borrow book" });
+      }
+    });
 
 
     console.log("Connected to MongoDB successfully!");
