@@ -106,6 +106,37 @@ async function run() {
       }
     });
 
+
+    // 4. PATCH /books/:id - Update a book (Protected)
+    app.patch("/books/:id",  async (req, res) => {
+      try {
+        const { id } = req.params;
+        const { title, author, category, image, description, totalCopies } = req.body;
+        const existingBook = await booksCollection.findOne({ _id: new ObjectId(id) });
+
+        if (!existingBook) return res.status(404).json({ message: "Book not found" });
+        if (existingBook.userEmail !== req.user.email) {
+          return res.status(403).json({ message: "You can only update your own books" });
+        }
+
+        const updatedDoc = {
+          $set: {
+            title,
+            author,
+            category,
+            image,
+            description,
+            totalCopies: parseInt(totalCopies, 10),
+          },
+        };
+        const result = await booksCollection.updateOne({ _id: new ObjectId(id) }, updatedDoc);
+        res.json(result);
+      } catch (error) {
+        res.status(500).json({ message: "Failed to update book" });
+      }
+    });
+
+
     console.log("Connected to MongoDB successfully!");
   } finally {
     // Keep connection alive
