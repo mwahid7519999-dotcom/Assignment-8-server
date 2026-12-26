@@ -136,6 +136,48 @@ async function run() {
       }
     });
 
+      // 5. DELETE /books/:id - Delete a book (Protected)
+    app.delete("/books/:id",verifyJWT, async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    // ✅ ১. ভুল id ফরম্যাট → 400 (আগে 500 হতো)
+    if (!ObjectId.isValid(id)) {
+      return res.status(400).json({ message: "Invalid book id" });
+    }
+
+    // ✅ ২. req.user না থাকলে → 401 (আগে TypeError → 500)
+    if (!req.user?.email) {
+      console.error("req.user missing — verifyJWT middleware কাজ করছে না");
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    const _id = new ObjectId(id);
+    const existingBook = await booksCollection.findOne({ _id });
+
+    if (!existingBook) {
+      return res.status(404).json({ message: "Book not found" });
+    }
+
+    if (existingBook.userEmail !== req.user.email) {
+      return res.status(403).json({ message: "You can only delete your own books" });
+    }
+
+    const result = await booksCollection.deleteOne({ _id });
+
+    if (result.deletedCount === 0) {
+      return res.status(404).json({ message: "Book already deleted" });
+    }
+
+    res.json({ message: "Book deleted", deletedCount: result.deletedCount });
+  } catch (error) {
+    // ✅ ৩. আসল error টার্মিনালে দেখাবে — এটাই সবচেয়ে গুরুত্বপূর্ণ
+    console.error("DELETE /books/:id error:", error);
+    res.status(500).json({ message: error?.message || "Failed to delete book" });
+  }
+});
+
+
 
     console.log("Connected to MongoDB successfully!");
   } finally {
