@@ -220,6 +220,22 @@ async function run() {
       }
     });
 
+    // 7. GET /borrows - Get the borrows of the logged-in user (Protected)
+    app.get("/borrows", async (req, res) => {
+  try {
+    const { email } = req.query;
+    if (!email) {
+      return res.status(400).json({ message: "email is required" });
+    }
+
+    const result = await borrowsCollection.find({ userEmail: email }).toArray();
+    res.json(result);
+  } catch (err) {
+    console.error("GET /borrows error:", err);   // ← টার্মিনালে আসল কারণ দেখাবে
+    res.status(500).json({ message: err.message });
+  }
+});
+
 
     console.log("Connected to MongoDB successfully!");
   } finally {
