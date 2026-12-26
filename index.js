@@ -56,7 +56,7 @@ async function run() {
       res.json({ token });
     });
 
-    / 1. GET /books - Get all books (Public, supports limit, sort, & email filtering)
+    // 1. GET /books - Get all books (Public, supports limit, sort, & email filtering)
     app.get("/books", async (req, res) => {
       try {
         const { limit, email } = req.query;
@@ -69,6 +69,40 @@ async function run() {
         res.json(books);
       } catch (error) {
         res.status(500).json({ message: "Failed to fetch books", error: error.message });
+      }
+    });
+
+    // 2. GET /books/:id - Get one book (Protected)
+    app.get("/books/:id",  async (req, res) => {
+      try {
+        const { id } = req.params;
+        const book = await booksCollection.findOne({ _id: new ObjectId(id) });
+        if (!book) return res.status(404).json({ message: "Book not found" });
+        res.json(book);
+      } catch (error) {
+        res.status(500).json({ message: "Error fetching book details" });
+      }
+    });
+
+      // 3. POST /books - Add a book (Protected)
+    app.post("/books",  async (req, res) => {
+      try {
+        const { title, author, category, image, description, totalCopies, userName, userEmail } = req.body;
+        const newBook = {
+          title,
+          author,
+          category,
+          image,
+          description,
+          totalCopies: parseInt(totalCopies, 10) || 1,
+          userName,
+          userEmail,
+          createdAt: new Date().toISOString(),
+        };
+        const result = await booksCollection.insertOne(newBook);
+        res.status(201).json({ ...newBook, _id: result.insertedId });
+      } catch (error) {
+        res.status(500).json({ message: "Failed to add book" });
       }
     });
 
